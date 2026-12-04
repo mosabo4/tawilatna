@@ -62,6 +62,8 @@ export function Friday() {
   const [busy, setBusy] = useState(false)
   const [ask, setAsk] = useState(null)
   const made = useRef(false)
+  const [fail, setFail] = useState('')
+  const mkRoom = () => { setFail(''); act((p, pin) => api.setPickRoom(p, pin, 0, newRoom(idx))).catch(e => { made.current = false; setFail(e?.message || 'فشل') }) }
 
   const safe = async fn => { setBusy(true); try { await fn() } catch (e) { if (e?.code === 'stale') reload() } finally { setBusy(false) } }
 
@@ -69,7 +71,7 @@ export function Friday() {
   useEffect(() => {
     if (me && !room && fresh.length && !made.current) {
       made.current = true
-      act((p, pin) => api.setPickRoom(p, pin, 0, newRoom(idx))).catch(() => { made.current = false })
+      mkRoom()
     }
   }, [me, room, fresh.length]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (me && !introSeen(me.id) && !intro) setIntro(true) }, [me]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -130,7 +132,12 @@ export function Friday() {
   const doOpener = id => safe(() => doAction('opener', { game: id, data: { week } }, '🎬 صارت لعبة الافتتاح'))
 
   if (!fresh.length && !room) return <div className="pad lab-box rv"><p className="hint">كل الألعاب انلعبت مرة على الأقل، ما فيه ألعاب جديدة نرشّحها.</p></div>
-  if (!room) return <div className="pad lab-box rv"><p className="hint">{me ? 'نجهّز الألعاب المرشّحة…' : 'ادخل بحسابك عشان تتجهّز الجولة.'}</p></div>
+  if (!room) return (
+    <div className="pad lab-box rv">
+      <p className="hint">{!me ? 'ادخل بحسابك عشان تتجهّز الجولة.' : fail ? `ما قدرنا نجهّز الجولة: ${fail}. غالباً ملف migration_v14.sql ما انشغّل في Supabase.` : 'نجهّز الألعاب المرشّحة…'}</p>
+      {me && fail && <button type="button" className="btn small" onClick={() => { made.current = true; mkRoom() }}>إعادة المحاولة</button>}
+    </div>
+  )
 
   const col = new Map([...room.cands.map((g, i) => [g, PAL[i % PAL.length]]), [REDO, RED]])
   const cells = []
