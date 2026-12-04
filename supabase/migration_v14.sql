@@ -61,3 +61,6 @@ begin
   return jsonb_build_object('ok', true, 'id', v_id);
 end $$;
 grant execute on function public.add_action(uuid, text, text, uuid, uuid, uuid, jsonb) to anon, authenticated;
+
+-- يحدّث كاش واجهة Supabase عشان تشوف الدوال الجديدة
+notify pgrst, 'reload schema';
